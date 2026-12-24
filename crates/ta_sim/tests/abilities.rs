@@ -213,7 +213,7 @@ fn stealth_fields_and_jamming_hide_units_from_radar_and_sonar() {
     let acu = put(&mut sim, "ACU", 0, 1700, 600);
     run(&mut sim, 12);
     let seen = |sim: &Sim, id: UnitId| sim.seen_by(sim.unit(id).unwrap(), 1);
-    assert_eq!((seen(&sim, tank), seen(&sim, ship), seen(&sim, acu)), (Seen::Radar, Seen::Radar, Seen::Radar), "on radar and sonar");
+    assert_eq!((seen(&sim, tank), seen(&sim, ship), seen(&sim, acu)), (Seen::Radar, Seen::Visible, Seen::Radar), "on radar and sonar");
     // An enemy's field over ours hides nothing; its own side's does.
     put(&mut sim, "FIELD", 1, 1550, 1500);
     run(&mut sim, 12);

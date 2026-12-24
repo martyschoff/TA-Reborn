@@ -176,9 +176,39 @@ fn radar_stealth_does_not_hide_a_submarine_from_sonar() {
     let kind = sim.unit(sub).unwrap().type_id;
     Arc::get_mut(&mut sim.types).unwrap().types[kind].def.stealth = true;
     sim.vision.set_all(0, vision::SONAR);
-    assert_eq!(sim.seen_by(sim.unit(sub).unwrap(), 0), Seen::Radar, "radar stealth does not replace sonar jamming");
+    assert_eq!(sim.seen_by(sim.unit(sub).unwrap(), 0), Seen::Visible, "radar stealth does not replace sonar jamming");
     sim.vision.set_all(1, vision::SONAR_JAM);
     assert_eq!(sim.seen_by(sim.unit(sub).unwrap(), 0), Seen::Hidden);
+}
+
+#[test]
+fn sonar_detects_submerged_units_and_promotes_to_visible() {
+    let mut sim = sea();
+    sim.los_enabled = true;
+    let sub = put(&mut sim, "SUB", 1, 350, 300);
+
+    // SONAR only (no LOS, no RADAR): submerged unit is Visible
+    sim.vision.rebuild(&[]);
+    sim.vision.set_all(0, vision::SONAR);
+    assert_eq!(sim.seen_by(sim.unit(sub).unwrap(), 0), Seen::Visible);
+
+    // SONAR_JAM while SONAR is still active: Hidden
+    sim.vision.set_all(1, vision::SONAR_JAM);
+    assert_eq!(sim.seen_by(sim.unit(sub).unwrap(), 0), Seen::Hidden);
+
+    // SONAR_STEALTH while SONAR is active: Hidden
+    sim.vision.rebuild(&[]);
+    sim.vision.set_all(0, vision::SONAR);
+    sim.vision.set_all(1, vision::SONAR_STEALTH);
+    assert_eq!(sim.seen_by(sim.unit(sub).unwrap(), 0), Seen::Hidden);
+
+    // Surface unit (SHIP with GUN) still cannot fire on or hurt submerged SUB
+    sim.vision.rebuild(&[]);
+    sim.vision.set_all(0, vision::SONAR);
+    let ship = put(&mut sim, "SHIP", 0, 200, 300);
+    let (fired, hurt) = fires_and_hurts(&mut sim, ship, sub, 90);
+    assert!(!fired, "surface weapons cannot fire on submerged units");
+    assert!(!hurt, "surface weapons cannot hurt submerged units");
 }
 
 #[test]
