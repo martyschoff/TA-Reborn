@@ -779,7 +779,7 @@ fn sonar_detects_submerged_ground_units_and_respects_jamming() {
     sim.vision.set_all(0, vision::SONAR);
     for &id in &targets {
         assert!(sim.submerged(sim.unit(id).unwrap()));
-        assert_eq!(sim.seen_by(sim.unit(id).unwrap(), 0), Seen::Radar);
+        assert_eq!(sim.seen_by(sim.unit(id).unwrap(), 0), Seen::Visible);
     }
     sim.vision.set_all(1, vision::SONAR_JAM);
     for &id in &targets {
@@ -790,6 +790,30 @@ fn sonar_detects_submerged_ground_units_and_respects_jamming() {
     for &id in &targets {
         assert_eq!(sim.seen_by(sim.unit(id).unwrap(), 0), Seen::Hidden, "radar cannot see underwater");
     }
+}
+
+#[test]
+fn submerged_unit_detected_by_sonar_is_visible() {
+    let data = data_of(&[
+        unit("SUB", "CanMove=1; MaxVelocity=1; Floater=1; WaterLine=30;"),
+    ]);
+    let mut map = flat_map();
+    map.sea_level = 150;
+    let mut sim = sim_on_map(data, 2, &map);
+    let sub = sim.spawn_unit(sim.types.id("SUB").unwrap(), 1, FxVec3::from_ints(300, 0, 300), 0, true).unwrap();
+    sim.los_enabled = true;
+
+    sim.vision.rebuild(&[]);
+    sim.vision.set_all(0, vision::RADAR);
+    assert_eq!(sim.seen_by(sim.unit(sub).unwrap(), 0), Seen::Hidden);
+
+    sim.vision.rebuild(&[]);
+    sim.vision.set_all(0, vision::LOS);
+    assert_eq!(sim.seen_by(sim.unit(sub).unwrap(), 0), Seen::Hidden);
+
+    sim.vision.rebuild(&[]);
+    sim.vision.set_all(0, vision::SONAR);
+    assert_eq!(sim.seen_by(sim.unit(sub).unwrap(), 0), Seen::Visible);
 }
 
 fn weapon_file(name: &str, keys: &str) -> (String, String) {

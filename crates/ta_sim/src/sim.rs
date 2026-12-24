@@ -963,6 +963,7 @@ impl Sim {
         let sonar = (self.types.get(u.type_id).locomotion == Locomotion::Naval || submerged)
             && flags & vision::SONAR != 0 && jammed & (vision::SONAR_JAM | vision::SONAR_STEALTH) == 0;
         if submerged && !sonar { return Seen::Hidden; }
+        if submerged && sonar { return Seen::Visible; }
         if flags & vision::LOS != 0 {
             return Seen::Visible;
         }
